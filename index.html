@@ -3,14 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lily Point-Lines</title>
+<title>White Aster — For You</title>
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #msg{
+    position:fixed;left:0;right:0;bottom:5.5vh;text-align:center;pointer-events:none;z-index:2;
+    font-family:Georgia,'Times New Roman',serif;font-style:italic;color:rgba(255,255,255,.92);
+    font-size:clamp(15px,2.4vw,26px);letter-spacing:.06em;line-height:1.5;padding:0 6vw;
+    text-shadow:0 0 18px rgba(255,255,255,.35),0 1px 6px rgba(0,0,0,.6);
+    opacity:0;animation:rise 3.2s ease 1.4s forwards;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
+<div id="msg">For you my beloved, I dedicate this flower to you Astri Zulfah Azzahra</div>
 <script>
 
 const TAU = Math.PI * 2;
@@ -71,9 +80,9 @@ function petalSurface(o) {
 }
 
 const C = {
-  crimson: [0.82, 0.07, 0.27], pink: [0.95, 0.33, 0.52], pale: [1.0, 0.86, 0.91], deep: [0.46, 0.01, 0.14],
-  nectar: [0.90, 0.82, 0.22], backPink: [0.80, 0.42, 0.55], backGreen: [0.66, 0.70, 0.34],
-  wiltY: [0.88, 0.76, 0.26], wiltP: [0.74, 0.40, 0.50], leafD: [0.10, 0.26, 0.08], leafL: [0.32, 0.52, 0.18],
+  crimson: [0.98, 0.96, 0.94], pink: [1.0, 0.99, 0.98], pale: [1.0, 1.0, 1.0], deep: [0.85, 0.78, 0.55],
+  nectar: [0.98, 0.82, 0.30], backPink: [0.93, 0.93, 0.90], backGreen: [0.88, 0.90, 0.84],
+  wiltY: [0.95, 0.90, 0.80], wiltP: [0.92, 0.88, 0.85], leafD: [0.10, 0.26, 0.08], leafL: [0.32, 0.52, 0.18],
 };
 
 function addPetal(fr, o, mode, nPts, nHair) {
@@ -96,6 +105,12 @@ function addPetal(fr, o, mode, nPts, nHair) {
     } else if (mode === 'wilt') {
       c = mix3(C.wiltY, C.wiltP, smooth(0.25, 0.9, av) * 0.8 + 0.15 * Math.sin(u * 9 + v * 3));
       c = mix3(c, C.pale, smooth(0.86, 1, av) * 0.8);
+    } else if (mode === 'aster' && front) {
+      c = [1.0, 1.0, 1.0];
+      c = mix3(c, [0.99, 0.98, 0.96], smooth(0.1, 0.8, av));
+      c = mix3(c, [1.0, 0.96, 0.84], (1 - smooth(0.12, 0.5, u)) * 0.4);
+    } else if (mode === 'aster') {
+      c = mix3([0.95, 0.93, 0.88], [0.99, 0.98, 0.95], smooth(0.0, 0.8, av));
     } else if (front) {
       c = mix3(C.crimson, C.pink, smooth(0.3, 0.85, av));
       if (av < 0.12 && u > 0.25) c = mix3(c, C.deep, 0.35 * (1 - av / 0.12));
@@ -106,7 +121,7 @@ function addPetal(fr, o, mode, nPts, nHair) {
       c = mix3(C.backPink, C.backGreen, (1 - smooth(0.0, 0.35, av)) * 0.75);
       c = mix3(c, C.pale, smooth(0.8, 1, av) * 0.7);
     }
-    if (mode !== 'leaf' && (front || mode === 'wilt')) {
+    if (mode !== 'leaf' && mode !== 'aster' && (front || mode === 'wilt')) {
       const w = S.width(u);
       for (let s = 0; s < spots.length; s++) {
         const sp = spots[s], du = (u - sp[0]) * o.L, dv = (v - sp[1]) * w;
@@ -127,8 +142,8 @@ function addPetal(fr, o, mode, nPts, nHair) {
     d = norm([d[0] + rnd(-.45, .45), d[1] + rnd(-.45, .45), d[2] + rnd(-.45, .45)]);
     const len = o.L * rnd(0.025, 0.075) * (rand() < 0.08 ? 2.2 : 1) * (mode === 'leaf' ? 0.6 : 1);
     const W = fr.pt(P), V = fr.dir(d).map(x => x * len);
-    const base = mode === 'leaf' ? [0.45, 0.6, 0.3] : mode === 'wilt' ? [0.95, 0.88, 0.6] : [0.97, 0.8, 0.86];
-    const tip = mode === 'leaf' ? [0.7, 0.8, 0.55] : [1, 0.95, 0.96];
+    const base = mode === 'leaf' ? [0.45, 0.6, 0.3] : mode === 'wilt' ? [0.95, 0.88, 0.6] : mode === 'aster' ? [1.0, 0.99, 0.97] : [0.97, 0.8, 0.86];
+    const tip = mode === 'leaf' ? [0.7, 0.8, 0.55] : [1, 1, 1];
     const seed = rand();
     put(HAIR, W, base, V, seed, 0); put(HAIR, W, tip, V, seed, 1);
   }
@@ -178,6 +193,19 @@ function addLily(center, axis, L, opts = {}) {
     addPetal(fr, petalOpts(L, az, k === 1, droop), droop ? 'wilt' : 'lily', k ? n : n * 0.8 | 0, droop ? 400 : 700);
   }
   if (!droop) addStamens(fr, L);
+}
+
+function addAster(center, axis, L) {
+  const fr = frame(center, axis), base = rnd(0, TAU);
+  const RAYS = 26;
+  for (let i = 0; i < RAYS; i++) {
+    const az = base + i * TAU / RAYS + rnd(-.05, .05);
+    const o = petalOpts(L, az, false, false);
+    o.W = L * rnd(0.045, 0.065);
+    o.phi0 = rnd(1.05, 1.25); o.a1 = rnd(0.55, 0.78); o.a2 = rnd(0.5, 0.95);
+    addPetal(fr, o, 'aster', 2400, 110);
+  }
+  addStamens(fr, L * 0.52);
 }
 
 function addLeaf(origin, axis, az, L) {
@@ -235,8 +263,7 @@ function buildScene() {
   addLeaf([0.1, -1.4, -0.3], [-0.5, 0.6, 0.4], 3.3, 0.8);
   addLeaf([0.55, 0.9, -0.4], [0.6, 0.6, 0.2], 0.4, 0.7);
   addBud(bud.c, bud.a, bud.L);
-  addLily(wilt.c, wilt.a, wilt.L, { wilt: true, n: 9000 });
-  for (const f of F) addLily(f.c, f.a, f.L);
+  for (const f of F) addAster(f.c, f.a, f.L);
 
   const bins = new Map(), bh = 0.022;
   surfSamples.forEach((p, i) => { const k = Math.floor(p[1] / bh); if (!bins.has(k)) bins.set(k, []); bins.get(k).push(i); });
